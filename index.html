@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Puasa Tracker</title>
+<meta name="theme-color" content="#F6F1E6">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Puasa">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+/* VOICE: calm, private, devotional; a quiet personal ledger, never an accounting system.
+   IDEA: a prayer-mat-soft pocket diary — one big number, gentle cards, a gold thread of progress.
+   PICTURE: the remaining-days figure inside a faint eight-point star, with a thin gold progress line.
+   COLOUR and TYPE: warm cream ground, off-white cards, sage for action, muted gold for progress; Figtree text, Fraunces numerals.
+   LAYOUT: single 480px column, bottom navigation, sheets slide up for entry. */
+:root{color-scheme:light dark;
+--bg:light-dark(#F6F1E6,#171C19);--card:light-dark(#FFFDF8,#212823);--ink:light-dark(#26332B,#ECE8DD);--mute:light-dark(#6E7A71,#A3ADA5);
+--line:light-dark(#E8E0CF,#2F3832);--sage:light-dark(#6F8F78,#94B39C);--sage2:light-dark(#4C6A55,#B5CDBA);--sagebg:light-dark(#E7EEE6,#25332A);
+--gold:light-dark(#B0904F,#D2B57A);--goldbg:light-dark(#F5ECD8,#3A3222);--warn:light-dark(#A5642E,#E2A36B);--warnbg:light-dark(#F8E9DA,#3B2A1D);--red:light-dark(#A44A3F,#E58C80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
+body{overflow-x:clip}
+.num{font-family:ui-serif,"New York",Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(96px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.top h1{font:600 19px/1.2 ui-serif,"New York",Georgia,serif;margin:0;flex:1}
+.mark{width:30px;height:30px;color:var(--gold)}
+.icon-btn{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.icon-btn svg,.nav svg{width:22px;height:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px}
+.card h2{font-size:15px;font-weight:600;margin:0 0 10px;color:var(--sage2)}
+.card h3{font-size:14px;font-weight:600;margin:14px 0 6px}
+.sub{color:var(--mute);font-size:14px}
+.small{font-size:13px;color:var(--mute)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row b{font-weight:600;white-space:nowrap}
+.row.total{border-top:1.5px solid var(--ink);font-weight:600}
+.hero{position:relative;overflow:hidden;text-align:center;padding:26px 18px 20px}
+.hero .star{position:absolute;width:300px;height:300px;left:50%;top:-40px;transform:translateX(-50%);color:var(--sagebg);z-index:0}
+.hero>*:not(.star){position:relative}
+.big{font-size:clamp(64px,22vw,92px);line-height:1;color:var(--sage2);margin:6px 0 2px}
+.bar{height:8px;border-radius:8px;background:var(--sagebg);overflow:hidden;margin:16px 0 8px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--sage));border-radius:8px;width:0;transition:width .9s cubic-bezier(.2,.7,.2,1)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;text-align:left}
+.stat{background:var(--bg);border-radius:14px;padding:10px 12px}
+.stat .num{font-size:24px;display:block}
+.stat span{font-size:12.5px;color:var(--mute)}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600;background:var(--sagebg);color:var(--sage2);white-space:nowrap}
+.chip.gold{background:var(--goldbg);color:var(--gold)}.chip.warn{background:var(--warnbg);color:var(--warn)}.chip.red{background:var(--warnbg);color:var(--red)}.chip.grey{background:var(--bg);color:var(--mute)}
+select.cycle{appearance:none;border:1px solid var(--line);background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 14px center;border-radius:999px;padding:10px 38px 10px 16px;font:600 15px -apple-system,BlinkMacSystemFont,sans-serif;color:var(--ink);margin-bottom:14px;min-height:44px;max-width:100%}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px -apple-system,BlinkMacSystemFont,sans-serif;cursor:pointer;text-decoration:none}
+.btn.primary{background:var(--sage2);border-color:var(--sage2);color:var(--card);width:100%;font-size:17px;min-height:56px}
+.btn.gold{background:var(--goldbg);border-color:transparent;color:var(--gold)}
+.btn.danger{color:var(--red)}
+.btn.sm{min-height:40px;padding:0 14px;font-size:14px;border-radius:12px}
+.btn:focus-visible,.icon-btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn[disabled]{opacity:.5}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+.actions .primary{grid-column:1/-1}
+.link{color:var(--sage2);font-weight:600;background:none;border:0;padding:8px 0;cursor:pointer;font:600 14px -apple-system,BlinkMacSystemFont,sans-serif}
+.banner{border-radius:16px;padding:12px 14px;margin-bottom:12px;background:var(--goldbg);font-size:14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.banner.warn{background:var(--warnbg)}
+.list .item{display:flex;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.list .item:first-child{border-top:0}
+.item .grow{flex:1}
+.item .when{font-weight:600}
+.item .meta{font-size:13px;color:var(--mute)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:13px}
+.cal .h{color:var(--mute);font-size:11.5px;padding:4px 0}
+.cal .d{aspect-ratio:1;display:grid;place-items:center;border-radius:12px;position:relative}
+.cal .d.q{background:var(--sage);color:var(--card);font-weight:700}
+.cal .d.t{outline:1.5px solid var(--gold)}
+.cal .d.r{background:var(--goldbg)}
+.cal .d sup{position:absolute;top:2px;right:5px;font-size:9px}
+.calnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+details>summary{cursor:pointer;list-style:none;padding:10px 0;font-weight:600;color:var(--sage2);min-height:44px;display:flex;align-items:center;gap:8px}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .2s}
+details[open]>summary::before{transform:rotate(45deg)}
+.note{font-size:13px;color:var(--mute);background:var(--bg);border-radius:12px;padding:10px 12px;margin-top:10px}
+.ytab{width:100%;border-collapse:collapse;font-size:14px}
+.ytab th{font-size:12px;color:var(--mute);font-weight:500;text-align:right;padding:6px 4px}
+.ytab td{padding:8px 4px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+.ytab th:first-child,.ytab td:first-child{text-align:left}
+.scroll{overflow-x:auto}
+.nav{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center;z-index:10}
+.nav div{display:grid;grid-template-columns:repeat(4,1fr);width:100%;max-width:520px}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;color:var(--mute);text-decoration:none;font-size:12px;font-weight:600;border-radius:14px;min-height:52px}
+.nav a.on{color:var(--sage2);background:var(--sagebg)}
+.sheet-bg{position:fixed;inset:0;background:rgba(20,25,22,.38);z-index:20;display:none;align-items:flex-end;justify-content:center}
+.sheet-bg.open{display:flex}
+.sheet{background:var(--card);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));animation:up .28s cubic-bezier(.2,.7,.2,1)}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.grab{width:40px;height:5px;border-radius:5px;background:var(--line);margin:4px auto 12px}
+.sheet h2{font:600 20px ui-serif,"New York",Georgia,serif;margin:0 0 14px}
+label.f{display:block;margin-bottom:14px;font-size:14px;font-weight:600}
+label.f .hint{font-weight:400;color:var(--mute);font-size:12.5px;display:block}
+input,select,textarea{width:100%;margin-top:6px;font:16px -apple-system,BlinkMacSystemFont,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;min-height:46px}
+textarea{min-height:80px;resize:vertical}
+input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--sage2)}
+input[type=range]{padding:0;accent-color:var(--gold);background:none;border:0}
+.stepper{display:flex;gap:8px;align-items:center;margin-top:6px}
+.stepper input{margin:0;text-align:center;font-size:20px}
+.stepper button{width:48px;height:46px;flex:none;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px;color:var(--ink);cursor:pointer}
+.warnbox{background:var(--warnbg);color:var(--ink);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.btnrow{display:flex;gap:10px;margin-top:6px}.btnrow .btn{flex:1}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;z-index:30;pointer-events:none;max-width:90vw}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.sync{font-size:12px;color:var(--mute);text-align:center;margin:18px 0 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fade{animation:fd .3s ease}@keyframes fd{from{opacity:0;transform:translateY(6px)}}
+</style>
+<div class="app">
+  <header class="top">
+    <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><use href="#star"/></svg>
+    <h1 id="title">My Puasa Tracker</h1>
+    <button class="icon-btn" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </header>
+  <main id="view"><div class="card hero"><p class="sub">Loading your records…</p></div></main>
+  <p class="sync" id="sync"></p>
+</div>
+<nav class="nav" aria-label="Sections"><div>
+  <a href="#home" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Home</a>
+  <a href="#qada" data-v="qada"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>Qada</a>
+  <a href="#fidyah" data-v="fidyah"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg>Fidyah</a>
+  <a href="#history" data-v="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>History</a>
+</div></nav>
+<div class="sheet-bg" id="sheetbg"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<svg width="0" height="0" style="position:absolute"><defs><g id="star"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M20 3l4.9 7.2 8.5-1.6-1.6 8.5L39 20l-7.2 4.9 1.6 8.5-8.5-1.6L20 37l-4.9-7.2-8.5 1.6 1.6-8.5L1 20l7.2-4.9-1.6-8.5 8.5 1.6z"/><circle cx="20" cy="20" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/></g></defs></svg>
+<script>window.MPT_STANDALONE = true;</script>
+<script>
+/* ===== My Puasa Tracker — calculation engine =====
+   Pure functions only: no DOM, no storage. Shared by the app and the tests.
+   Money is integer cents (BND). Dates are 'YYYY-MM-DD' strings in local Brunei time. */
+const Engine = (() => {
+  const VERSION = 1;
+  const DEFAULT_RATE = 71; // BND 0.71 per eligible day per year of delay (KHEU reference table)
+  const ANCHOR = { h: 1447, start: '2026-02-19' }; // Ramadan 1447H began 19 Feb 2026 in Brunei
+  const LUNAR_YEAR = 354.367;
+
+  /* ---------- Date helpers ---------- */
+  const toUTC = d => { const [y, m, dd] = d.split('-').map(Number); return Date.UTC(y, m - 1, dd); };
+  const fromUTC = t => new Date(t).toISOString().slice(0, 10);
+  const addDays = (d, n) => fromUTC(toUTC(d) + n * 864e5);
+  const daysBetween = (a, b) => Math.round((toUTC(b) - toUTC(a)) / 864e5);
+  const isDate = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && fromUTC(toUTC(d)) === d;
+
+  /* ---------- Ramadan calendar module ---------- */
+  const estStart = h => addDays(ANCHOR.start, Math.round((h - ANCHOR.h) * LUNAR_YEAR));
+  /* Officially announced first days of Ramadan in Brunei (public dates), plus the current estimate for 1448H. */
+  const KNOWN = { 1445: { start: '2024-03-12', status: 'confirmed' }, 1446: { start: '2025-03-02', status: 'confirmed' },
+    1447: { start: '2026-02-19', status: 'confirmed' }, 1448: { start: '2027-02-09', status: 'estimated' } };
+  function ram(state, h) {
+    const r = { ...(KNOWN[h] || {}), ...((state.ramadans || {})[h] || {}) };
+    const start = r.start || estStart(h);
+    return {
+      h, start,
+      end: r.end || addDays(start, 29),            // last possible fasting day (30th)
+      status: r.status || (h < ANCHOR.h ? 'approximate' : 'estimated'),
+      rateCents: Number.isInteger(r.rateCents) ? r.rateCents : DEFAULT_RATE,
+      greg: Number(start.slice(0, 4)),
+    };
+  }
+  const label = (state, h) => `${h}H (${ram(state, h).greg})`;
+  function cycleOf(state, date) {             // the Ramadan cycle a date falls in
+    let h = ANCHOR.h + Math.round(daysBetween(ANCHOR.start, date) / LUNAR_YEAR);
+    while (ram(state, h).start > date) h--;
+    while (ram(state, h + 1).start <= date) h++;
+    return h;
+  }
+  const inRamadan = (state, date) => { const r = ram(state, cycleOf(state, date)); return date >= r.start && date <= r.end; };
+  const isConfirmed = (state, h) => ram(state, h).status === 'confirmed';
+
+  /* ---------- Missed puasa records ---------- */
+  function debts(state) {
+    const out = [];
+    const open = state.openingCycle;
+    for (const [h, d] of Object.entries(state.openingBalances || {})) if (+h < open && d > 0) out.push({ h: +h, days: d, source: 'opening' });
+    for (const [h, m] of Object.entries(state.missed || {})) if (+h >= open && m && m.days > 0) out.push({ h: +h, days: m.days, source: 'missed' });
+    return out.sort((a, b) => a.h - b.h);
+  }
+  const REVIEW_REASONS = ['pregnancy', 'breastfeeding', 'continuing', 'elderly', 'other'];
+  const needsReview = m => !!m && (!!m.review || REVIEW_REASONS.includes(m.reason));
+
+  /* ---------- Oldest-first (FIFO) allocation engine ---------- */
+  const sortQada = q => [...q].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (a.createdAt || 0) - (b.createdAt || 0));
+  function allocate(state, beforeDate = null) {
+    const ds = debts(state).map(d => ({ ...d, remaining: d.days }));
+    const trackStart = ram(state, state.openingCycle).start;
+    const entries = [];
+    for (const e of sortQada(state.qada || [])) {
+      if (beforeDate && e.date >= beforeDate) continue;
+      const r = { ...e, alloc: [], counted: 0, excess: 0, flag: null };
+      if (e.date < trackStart) { r.flag = 'before-tracking'; entries.push(r); continue; }
+      if (inRamadan(state, e.date)) { r.flag = 'in-ramadan'; entries.push(r); continue; }
+      let left = e.days;
+      for (const d of ds) {
+        if (!left) break;
+        if (d.remaining <= 0 || e.date <= ram(state, d.h).end) continue; // cannot repay a Ramadan not yet over
+        const take = Math.min(left, d.remaining);
+        d.remaining -= take; left -= take; r.alloc.push({ h: d.h, days: take }); r.counted += take;
+      }
+      if (left) { r.excess = left; r.flag = 'excess'; }
+      entries.push(r);
+    }
+    const byYear = {}; ds.forEach(d => byYear[d.h] = d);
+    return { debts: ds, byYear, entries, total: ds.reduce((s, d) => s + d.remaining, 0) };
+  }
+
+  /* ---------- Cycle summaries ---------- */
+  function cycleSummary(state, h) {
+    const start = ram(state, h).start, next = ram(state, h + 1).start;
+    const atStart = allocate(state, start);
+    const carried = atStart.debts.filter(d => d.h < h).reduce((s, d) => s + d.remaining, 0);
+    const m = (state.missed || {})[h];
+    const newMissed = m && Number.isInteger(m.days) ? m.days : null;
+    const beginning = carried + (newMissed || 0);
+    const atEnd = allocate(state, next);
+    const inCycle = atEnd.entries.filter(e => e.date >= start && e.date < next);
+    const completed = inCycle.reduce((s, e) => s + e.counted, 0);
+    const remaining = atEnd.debts.filter(d => d.h <= h).reduce((s, d) => s + d.remaining, 0);
+    return { h, start, next, carried, newMissed, beginning, completed, remaining,
+      pct: beginning ? completed / beginning : 0, entries: inCycle, missedRecord: m || null };
+  }
+
+  /* ---------- Fidyah calculation engine ---------- */
+  function obligationFor(state, R, extraQada = 0) {
+    const at = allocate(state, ram(state, R).start);
+    let rows = at.debts.filter(d => d.h < R && d.remaining > 0).map(d => ({ h: d.h, remaining: d.remaining }));
+    let extra = extraQada;                      // simulator: hypothetical qada, oldest first
+    rows = rows.map(r => { const t = Math.min(extra, r.remaining); extra -= t; return { ...r, remaining: r.remaining - t }; }).filter(r => r.remaining > 0);
+    const outstanding = rows.reduce((s, r) => s + r.remaining, 0);
+    const exempt = Math.min(outstanding, (state.exemptions || []).filter(x => +x.ramadan === R).reduce((s, x) => s + (x.days || 0), 0));
+    const rate = ram(state, R).rateCents;
+    const eligible = outstanding - exempt;
+    rows = rows.map(r => ({ ...r, years: R - r.h, grossCents: r.remaining * (R - r.h) * rate, newCents: r.remaining * rate }));
+    return { R, rows, outstanding, exempt, eligible, rateCents: rate, amountCents: eligible * rate,
+      grossCents: rows.reduce((s, r) => s + r.grossCents, 0) };
+  }
+  const isIncurred = (state, R, today) => R > state.openingCycle && isConfirmed(state, R) && today >= ram(state, R).start;
+
+  /* Snapshot each obligation once its Ramadan has officially begun. Returns true if the ledger changed. */
+  function syncLedger(state, today) {
+    state.ledger = state.ledger || {};
+    let changed = false;
+    for (let R = state.openingCycle + 1; ram(state, R).start <= today; R++) {
+      if (!isIncurred(state, R, today) || state.ledger[R]) continue;
+      const o = obligationFor(state, R);
+      state.ledger[R] = { eligibleDays: o.eligible, outstanding: o.outstanding, exempt: o.exempt, rateCents: o.rateCents, amountCents: o.amountCents, recordedAt: today };
+      changed = true;
+    }
+    return changed;
+  }
+
+  /* ---------- Obligation & payment ledger ---------- */
+  const CONFIRMED = ['confirmed', 'user_reported'];
+  function payTotals(state, key) {
+    const ps = (state.payments || []).filter(p => p.obligation === key);
+    return { paid: ps.filter(p => CONFIRMED.includes(p.status)).reduce((s, p) => s + p.amountCents, 0),
+      pending: ps.filter(p => p.status === 'advance_pending').reduce((s, p) => s + p.amountCents, 0), payments: ps };
+  }
+  function statusOf(amount, paid, pending, incurred) {
+    if (!incurred) return pending ? 'advance-pending' : 'estimated';
+    if (amount > 0 && paid >= amount) return 'paid';
+    if (amount === 0) return 'paid';
+    if (paid > 0) return 'partial';
+    return pending ? 'advance-pending' : 'unpaid';
+  }
+  function obligations(state, today) {
+    const list = [];
+    const cur = cycleOf(state, today);
+    for (let R = state.openingCycle + 1; R <= cur + 1; R++) {
+      const inc = isIncurred(state, R, today);
+      const snap = (state.ledger || {})[R];
+      const live = obligationFor(state, R);
+      const amount = inc && snap ? snap.amountCents : live.amountCents;
+      const t = payTotals(state, 'D' + R);
+      const hf = state.historicalFidyah;
+      const reported = !!(inc && hf && hf.status === 'user_reported_settled' && R <= hf.throughRamadan && t.paid < amount);
+      list.push({ key: 'D' + R, kind: 'delay', R, incurred: inc, amountCents: amount, live, snap: snap || null, reported,
+        discrepancy: !!(inc && snap && snap.amountCents !== live.amountCents),
+        rateChanged: !!(inc && snap && snap.rateCents !== live.rateCents),
+        ...t, balance: reported ? 0 : Math.max(0, amount - t.paid), status: reported ? 'reported' : statusOf(amount, t.paid, t.pending, inc) });
+    }
+    for (const m of state.manualObligations || []) {
+      const t = payTotals(state, 'M' + m.id);
+      list.push({ key: 'M' + m.id, kind: m.kind, R: m.ramadan, incurred: true, amountCents: m.amountCents, description: m.description,
+        manual: m, ...t, balance: Math.max(0, m.amountCents - t.paid), status: statusOf(m.amountCents, t.paid, t.pending, true) });
+    }
+    return list;
+  }
+  function fidyahSummary(state, today) {
+    const obs = obligations(state, today);
+    const nextR = cycleOf(state, today) + 1;
+    const next = obs.find(o => o.key === 'D' + nextR);
+    const incurredUnpaid = obs.filter(o => o.kind === 'delay' && o.incurred).reduce((s, o) => s + o.balance, 0);
+    const historical = obs.filter(o => o.kind === 'historical').reduce((s, o) => s + o.balance, 0);
+    const other = obs.filter(o => o.kind === 'other' || o.kind === 'adjustment').reduce((s, o) => s + o.balance, 0);
+    const projected = next.incurred ? 0 : next.amountCents;
+    const pendingAdvance = obs.reduce((s, o) => s + o.pending, 0);
+    return { nextR, next, projected, incurredUnpaid, historical, other, incurredTotal: incurredUnpaid + historical + other,
+      total: projected + incurredUnpaid + historical + other, pendingAdvance, obligations: obs };
+  }
+
+  /* ---------- Validation for imports ---------- */
+  function validate(s) {
+    const err = [];
+    if (!s || typeof s !== 'object') return ['Not a valid backup file.'];
+    if (s.app !== 'my-puasa-tracker') err.push('This file is not a My Puasa Tracker backup.');
+    if (!Number.isInteger(s.openingCycle)) err.push('Missing opening cycle.');
+    for (const k of ['qada', 'payments', 'manualObligations', 'exemptions']) if (!Array.isArray(s[k])) err.push(`"${k}" must be a list.`);
+    (s.qada || []).forEach((q, i) => { if (!isDate(q.date) || !Number.isInteger(q.days) || q.days < 1) err.push(`Qada entry ${i + 1} is invalid.`); });
+    (s.payments || []).forEach((p, i) => { if (!Number.isInteger(p.amountCents) || p.amountCents < 0) err.push(`Payment ${i + 1} has an invalid amount.`); });
+    for (const [h, d] of Object.entries(s.openingBalances || {})) if (!Number.isInteger(d) || d < 0) err.push(`Opening balance for ${h}H is invalid.`);
+    return err;
+  }
+
+  /* ---------- Initial data (confirmed starting position) ---------- */
+  /* Empty starting records for a fresh install: the current cycle, with earlier years at zero. */
+  function blank(today) {
+    const st = { app: 'my-puasa-tracker', version: VERSION, updatedAt: 0, openingCycle: 0, openingBalances: {}, ramadans: {}, missed: {},
+      qada: [], payments: [], ledger: {}, manualObligations: [], exemptions: [], historicalFidyah: null, plan: { targetDays: null }, setupPending: true };
+    const cur = cycleOf(st, today);
+    st.openingCycle = cur;
+    for (let h = cur - 15; h < cur; h++) st.openingBalances[h] = 0;
+    return st;
+  }
+
+  return { VERSION, DEFAULT_RATE, addDays, daysBetween, isDate, estStart, ram, label, cycleOf, inRamadan, isConfirmed,
+    debts, needsReview, allocate, cycleSummary, obligationFor, isIncurred, syncLedger, obligations, fidyahSummary,
+    payTotals, validate, blank };
+})();
+
+
+</script>
+<script>
+{
+const E = Engine;
+const STANDALONE = !!window.MPT_STANDALONE;
+const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = c => 'BND ' + (c / 100).toFixed(2);
+const pad = n => String(n).padStart(2, '0');
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const fmtDate = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Date not recorded';
+const fmtMonth = ym => new Date(ym + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+let S;
+const ui = { view: 'home', cycle: null, qCycle: null, calMonth: null, sim: 0 };
+const L = h => E.label(S, h);
+
+const REASONS = [['', 'Prefer not to say'], ['haid', 'Haid / nifas'], ['illness', 'Illness (temporary)'], ['travel', 'Travel (musafir)'],
+  ['pregnancy', 'Pregnancy'], ['breastfeeding', 'Breastfeeding'], ['continuing', 'Continuing illness or excuse'], ['elderly', 'Old age / unable to fast'], ['other', 'Other']];
+const STATUS = { estimated: ['Estimated', 'grey'], unpaid: ['Incurred · unpaid', 'red'], partial: ['Partially paid', 'warn'], paid: ['Paid', ''], 'advance-pending': ['Advance pending confirmation', 'gold'], reported: ['Paid · amount not recorded', ''] };
+const PAY_STATUS = { confirmed: 'Paid — confirmed', user_reported: 'User-reported settled', advance_pending: 'Advance payment — pending confirmation' };
+const KIND = { historical: 'Historical outstanding fidyah', other: 'Other applicable fidyah', adjustment: 'Adjustment (per religious guidance)' };
+
+function migrate() {
+  for (const k of ['qada', 'payments', 'manualObligations', 'exemptions']) if (!Array.isArray(S[k])) S[k] = [];
+  for (const k of ['ramadans', 'missed', 'ledger', 'openingBalances']) if (!S[k] || typeof S[k] !== 'object') S[k] = {};
+  S.plan = S.plan || { targetDays: null };
+  const mx = E.migrateExcel ? E.migrateExcel(S) : false; if (mx === true) { ui.migrated = true; }
+  if (E.confirmHistoricalPaid && E.confirmHistoricalPaid(S)) ui.migrated = true; else if (mx === 'mismatch') ui.migrateSkipped = true;
+  S.app = 'my-puasa-tracker'; S.version = E.VERSION;
+}
+
+/* ===================== Storage module ===================== */
+const LS_KEY = 'mpt.state.v1', LS_PREV = 'mpt.state.previous';
+const Store = {
+  ref: null, prevRef: null, writing: false, queued: false, cloud: 'connecting', local: true, savedAt: null,
+  loadLocal() { try { const t = localStorage.getItem(LS_KEY); if (t) { const s = JSON.parse(t); if (!E.validate(s).length) return s; } } catch (e) {} return null; },
+  saveLocal() { try { localStorage.setItem(LS_KEY, JSON.stringify(S)); this.local = true; } catch (e) { this.local = false; } },
+  keepPrevious() { const snap = JSON.stringify(S); try { localStorage.setItem(LS_PREV, snap); } catch (e) {}
+    if (this.prevRef) this.prevRef.set({ json: snap, savedAt: Date.now() }).catch(() => {}); },
+  async loadPrevious() { if (this.prevRef) { try { const s = await this.prevRef.get(); if (s.exists) return JSON.parse(s.data().json); } catch (e) {} }
+    try { const t = localStorage.getItem(LS_PREV); if (t) return JSON.parse(t); } catch (e) {} return null; },
+  save() { delete S.setupPending; S.updatedAt = Date.now(); this.savedAt = new Date(); this.saveLocal(); this.push(); syncLine(); },
+  async push() {
+    if (!this.ref) return;
+    if (this.writing) { this.queued = true; return; }
+    this.writing = true;
+    const body = { json: JSON.stringify(S), updatedAt: S.updatedAt || 0 };
+    try { await this.ref.set(body); this.cloud = 'ok'; }
+    catch (e) {
+      if (e && e.code === 'unavailable') { await new Promise(r => setTimeout(r, 800 + Math.random() * 800)); try { await this.ref.set(body); this.cloud = 'ok'; } catch (e2) { this.cloud = 'off'; } }
+      else this.cloud = 'off';
+    }
+    this.writing = false; syncLine();
+    if (this.queued) { this.queued = false; this.push(); }
+  },
+  async connect() {
+    if (STANDALONE) {
+      this.cloud = 'device';
+      try { if (navigator.storage && navigator.storage.persist) this.persisted = await navigator.storage.persist(); } catch (e) {}
+      syncLine(); return;
+    }
+    const timer = setTimeout(() => { if (this.cloud === 'connecting') { this.cloud = 'slow'; syncLine(); } }, 10000);
+    try {
+      if (!window.claude || !window.claude.use) throw 0;
+      const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+      const id = user ? await user.id() : null;
+      if (!db || !id) throw 0;
+      this.ref = db.doc(`data/users/${id}/tracker`);
+      this.prevRef = db.doc(`data/users/${id}/previous`);
+      const snap = await this.ref.get();
+      clearTimeout(timer);
+      if (snap.exists) {
+        const d = snap.data(); let cs = null; try { cs = JSON.parse(d.json); } catch (e) {}
+        if (cs && !E.validate(cs).length && (cs.updatedAt || 0) > (S.updatedAt || 0)) { S = cs; migrate(); if (ui.migrated) { ui.migrated = false; S.updatedAt = Date.now(); this.saveLocal(); await this.push(); toast('Your records have been updated'); } else { this.saveLocal(); toast('Loaded your latest saved records'); } render(); }
+        else if ((S.updatedAt || 0) > (d.updatedAt || 0)) await this.push();
+        this.cloud = 'ok';
+      } else await this.push();
+    } catch (e) { clearTimeout(timer); this.cloud = 'off'; }
+    syncLine();
+  },
+};
+function syncLine() {
+  const el = $('#sync'); if (!el) return;
+  const c = Store.cloud;
+  if (c === 'device') { el.textContent = (Store.local ? 'Saved on this phone only' : 'Not saved — export a backup now') + (S.lastBackup ? ` · last backup ${fmtDate(S.lastBackup)}` : ' · no backup yet'); return; }
+  const where = c === 'ok' ? 'Saved privately to your Claude account and on this device'
+    : c === 'connecting' ? 'Connecting to your saved records…'
+    : c === 'slow' ? 'Your saved records can’t be reached yet — changes are kept on this device'
+    : Store.local ? 'Saved on this device only — export a backup regularly' : 'Not saved — export a backup before closing';
+  el.textContent = where + (Store.savedAt ? ` · last change ${Store.savedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : '');
+}
+
+/* ===================== Shared UI helpers ===================== */
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
+const chip = st => { const [l, c] = STATUS[st] || [st, 'grey']; return `<span class="chip ${c}">${esc(l)}</span>`; };
+function openSheet(html, mount) {
+  const bg = $('#sheetbg'), sh = $('#sheet');
+  sh.innerHTML = `<div class="grab"></div>${html}`; bg.classList.add('open');
+  const first = sh.querySelector('input,select,textarea,button.btn'); if (first && matchMedia('(pointer:fine)').matches) first.focus();
+  if (mount) mount(sh);
+}
+function closeSheet() { $('#sheetbg').classList.remove('open'); $('#sheet').innerHTML = ''; }
+$('#sheetbg').addEventListener('click', e => { if (e.target.id === 'sheetbg') closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+function confirmBox(title, msg, ok = 'Confirm', danger = false) {
+  return new Promise(res => {
+    openSheet(`<h2>${esc(title)}</h2><p class="sub">${msg}</p><div class="btnrow"><button class="btn" data-a="no">Cancel</button><button class="btn ${danger ? 'danger' : 'gold'}" data-a="yes">${esc(ok)}</button></div>`, sh => {
+      sh.querySelector('[data-a=no]').onclick = () => { closeSheet(); res(false); };
+      sh.querySelector('[data-a=yes]').onclick = () => { closeSheet(); res(true); };
+    });
+  });
+}
+async function offerFile(name, text) {
+  if (STANDALONE) {
+    const type = name.endsWith('.csv') ? 'text/csv' : 'application/json';
+    try {
+      const file = new File([text], name, { type });
+      if (IOS && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); toast('Choose “Save to Files” to keep it'); return true; }
+      const url = URL.createObjectURL(file), a = document.createElement('a');
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+      toast('Saved ' + name); return true;
+    } catch (e) { if (e && e.name === 'AbortError') { toast('Backup cancelled'); return false; } }
+  }
+  let dl = null; try { dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) {}
+  if (dl) {
+    try { await dl.save({ filename: name, data: text }); toast('Saved ' + name); return true; }
+    catch (e) { if (e && e.code === 'declined') { toast('Download cancelled'); return false; } if (e && e.code === 'rate_limited') { toast('Please try again in a moment'); return false; } }
+  }
+  openSheet(`<h2>Copy your file</h2><p class="sub">Downloads aren’t available in this view. Copy the text below and save it as <b>${esc(name)}</b>.</p>
+    <textarea id="cp" readonly style="min-height:200px;font-size:12px">${esc(text)}</textarea><div class="btnrow"><button class="btn" id="cpx">Close</button><button class="btn gold" id="cpb">Copy</button></div>`, sh => {
+    sh.querySelector('#cpx').onclick = closeSheet;
+    sh.querySelector('#cpb').onclick = async () => { try { await navigator.clipboard.writeText(text); toast('Copied'); } catch (e) { sh.querySelector('#cp').select(); toast('Select all and copy'); } };
+  });
+  return false;
+}
+const stepper = (id, val, min = 0) => `<div class="stepper"><button type="button" data-step="-1" data-for="${id}" aria-label="Decrease">−</button><input id="${id}" type="number" inputmode="numeric" min="${min}" value="${val}"><button type="button" data-step="1" data-for="${id}" aria-label="Increase">+</button></div>`;
+function bindSteppers(root) { root.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { const i = root.querySelector('#' + b.dataset.for); i.value = Math.max(+i.min || 0, (parseInt(i.value) || 0) + +b.dataset.step); i.dispatchEvent(new Event('input')); }); }
+const cents = v => { const n = Math.round(parseFloat(String(v).replace(/[^\d.]/g, '')) * 100); return Number.isFinite(n) ? n : NaN; };
+
+/* ===================== Views ===================== */
+function cycleName(h, today) { const r = E.ram(S, h); return today >= r.start && today <= r.end ? `Ramadan ${L(h)}` : `Post-Ramadan ${L(h)}`; }
+function cycleSelect(id, sel, today) {
+  const cur = E.cycleOf(S, today); let o = '';
+  for (let h = cur; h >= S.openingCycle; h--) o += `<option value="${h}" ${h === sel ? 'selected' : ''}>${esc(cycleName(h, today))}${h === cur ? '' : ' · closed'}</option>`;
+  return `<select class="cycle" id="${id}" aria-label="Ramadan cycle">${o}</select>`;
+}
+
+function banners(today) {
+  const cur = E.cycleOf(S, today), r = E.ram(S, cur), out = [];
+  const m = S.missed[cur];
+  if (today > r.end && !(m && Number.isInteger(m.days))) out.push(`<div class="banner"><span>Ramadan ${esc(L(cur))} has ended. How many puasa did you miss?</span><button class="btn sm gold" data-act="missed" data-h="${cur}">Record</button></div>`);
+  if (cur > S.openingCycle && !E.isConfirmed(S, cur)) out.push(`<div class="banner warn"><span>Ramadan ${esc(L(cur))} appears to have begun (estimated ${esc(fmtDate(r.start))}). Confirm the official Brunei start date so this year’s fidyah can be recorded.</span><a class="btn sm" href="#manage">Confirm date</a></div>`);
+  const nx = E.ram(S, cur + 1), days = E.daysBetween(today, nx.start);
+  if (nx.status !== 'confirmed' && days >= 0 && days <= 21) out.push(`<div class="banner"><span>Ramadan ${esc(L(cur + 1))} is expected around ${esc(fmtDate(nx.start))}. Update the date once it is officially announced.</span><a class="btn sm" href="#manage">Update</a></div>`);
+  const obs = E.obligations(S, today);
+  if (obs.some(o => o.discrepancy)) out.push(`<div class="banner warn"><span>A corrected record changes a fidyah amount already recorded. Please review.</span><a class="btn sm" href="#fidyah">Review</a></div>`);
+  if (ui.migrateSkipped) out.push(`<div class="banner warn"><span>Your opening balances had been edited, so the 1445H–1446H history from the Excel tracker wasn’t added automatically.</span></div>`);
+  if (STANDALONE && (!S.lastBackup || E.daysBetween(S.lastBackup, today) > 30)) out.push(`<div class="banner warn"><span>${S.lastBackup ? 'It’s been over a month since your last backup.' : 'Your records are only on this phone.'} Export a backup so they can’t be lost.</span><a class="btn sm" href="#manage">Back up</a></div>`);
+  const flagged = Object.entries(S.missed).filter(([, v]) => E.needsReview(v)).length;
+  if (flagged) out.push(`<div class="banner"><span>${plural(flagged, 'missed puasa record')} flagged for manual review — the reason may affect fidyah.</span><a class="btn sm" href="#history">View</a></div>`);
+  return out.join('');
+}
+
+function vHome(today) {
+  const cur = E.cycleOf(S, today), h = ui.cycle ?? cur, isCur = h === cur;
+  const cs = E.cycleSummary(S, h), al = E.allocate(S);
+  const remaining = isCur ? al.total : cs.remaining;
+  const pct = Math.round(cs.pct * 1000) / 10;
+  if (S.setupPending) return `<section class="card fade"><h2>Welcome to My Puasa Tracker</h2><p class="sub">Your records are kept only on this iPhone. To carry on from your previous tracker, restore the backup file you exported from it.</p>
+    <label class="f">Choose your backup file<input type="file" id="wFile" accept=".json,application/json"></label>
+    <button class="btn primary" id="wGo">Restore my records</button><button class="btn" id="wFresh" style="width:100%;margin-top:10px">Start with empty records</button></section>`;
+  let html = cycleSelect('cyc', h, today) + (isCur ? banners(today) : '');
+  html += `<section class="card hero fade"><svg class="star" viewBox="0 0 40 40" aria-hidden="true"><use href="#star"/></svg>
+    <p class="sub" style="margin:0">${isCur ? 'Puasa remaining to qada' : `Remaining at the close of ${esc(L(h))} cycle`}</p>
+    <div class="big num">${remaining}</div><p class="sub" style="margin:0">${remaining === 1 ? 'day' : 'days'}</p>
+    <div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i data-w="${Math.min(100, pct)}"></i></div>
+    <p class="small" style="margin:0">${cs.completed} of ${cs.beginning} qada completed this cycle · <b>${pct.toFixed(1)}%</b></p>
+    <div class="stats">
+      <div class="stat"><b class="num">${cs.carried}</b><span>Carried forward from earlier Ramadan years</span></div>
+      <div class="stat"><b class="num">${cs.newMissed ?? '—'}</b><span>${cs.newMissed === null ? 'Newly missed: not yet entered' : `Newly missed in Ramadan ${esc(L(h))}`}</span></div>
+      <div class="stat"><b class="num">${cs.beginning}</b><span>To qada at the start of this cycle</span></div>
+      <div class="stat"><b class="num">${cs.completed}</b><span>Qada completed this cycle</span></div>
+    </div></section>`;
+  if (isCur) {
+    const open = al.debts.filter(d => d.remaining > 0);
+    if (open.length) {
+      const o = open[0], n = open[1];
+      html += `<section class="card"><h2>Currently repaying</h2><p style="margin:0;font-size:19px;font-weight:600">Ramadan ${esc(L(o.h))}</p>
+        <p class="sub" style="margin:4px 0 0">${plural(o.remaining, 'day')} remaining${n ? ` before moving on to Ramadan ${esc(L(n.h))}` : ' — the last outstanding year'}.</p></section>`;
+    } else html += `<section class="card"><h2>Currently repaying</h2><p style="margin:0">Alhamdulillah — no outstanding puasa to qada.</p></section>`;
+    const f = E.fidyahSummary(S, today);
+    html += `<section class="card"><h2>Upcoming fidyah · Ramadan ${esc(L(f.nextR))}</h2>
+      <div class="row"><span>${f.next.incurred ? 'Fidyah incurred at this Ramadan' : 'Estimated additional fidyah'} ${f.next.incurred ? '' : chip('estimated')}</span><b class="num">${money(f.next.incurred ? f.next.balance : f.projected)}</b></div>
+      <div class="row"><span>Fidyah already incurred and unpaid</span><b class="num">${money(f.incurredTotal - (f.next.incurred ? f.next.balance : 0))}</b></div>
+      <div class="row total"><span>Total estimated payment</span><b class="num">${money(f.total)}</b></div>
+      <p class="small">${f.next.incurred ? '' : `Projection assumes all ${f.next.live.eligible} remaining days are eligible, earlier fidyah was validly settled and the rate stays at ${money(f.next.live.rateCents)}. `}${f.pendingAdvance ? `Advance payments of ${money(f.pendingAdvance)} are pending confirmation and are not deducted.` : ''}</p>
+      <a class="link" href="#fidyah">See the full breakdown →</a></section>`;
+    html += `<div class="actions"><button class="btn primary" data-act="qada">+ Log a Qada</button><button class="btn" data-act="missed" data-h="${cur}">Record missed puasa</button><button class="btn" data-act="pay">Record fidyah payment</button></div>`;
+  }
+  return html;
+}
+
+function vQada(today) {
+  const cur = E.cycleOf(S, today), h = ui.qCycle ?? cur;
+  const cs = E.cycleSummary(S, h), al = E.allocate(S);
+  if (!ui.calMonth) ui.calMonth = today.slice(0, 7);
+  let html = cycleSelect('qcyc', h, today);
+  html += `<section class="card"><div class="grid2"><div><span class="small">Qada completed in ${esc(L(h))} cycle</span><div class="num" style="font-size:40px;color:var(--sage2)">${cs.completed}</div></div>
+    <div><span class="small">${h === cur ? 'Remaining now' : 'Remaining at close'}</span><div class="num" style="font-size:40px">${h === cur ? al.total : cs.remaining}</div></div></div>
+    <button class="btn primary" data-act="qada" style="margin-top:10px">+ Log a Qada</button></section>`;
+  // calendar
+  const byDate = {}; for (const q of S.qada) byDate[q.date] = (byDate[q.date] || 0) + q.days;
+  const [y, mo] = ui.calMonth.split('-').map(Number);
+  const first = new Date(y, mo - 1, 1), lead = (first.getDay() + 6) % 7, dim = new Date(y, mo, 0).getDate();
+  let cells = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<div class="h">${d}</div>`).join('') + '<div></div>'.repeat(lead);
+  let mTotal = 0;
+  for (let d = 1; d <= dim; d++) {
+    const ds = `${y}-${pad(mo)}-${pad(d)}`, q = byDate[ds]; if (q) mTotal += q;
+    const cls = ['d', q ? 'q' : '', ds === today ? 't' : '', !q && E.inRamadan(S, ds) ? 'r' : ''].join(' ');
+    cells += `<div class="${cls}" ${q ? `title="${q} qada"` : ''}>${d}${q > 1 ? `<sup>×${q}</sup>` : ''}</div>`;
+  }
+  html += `<section class="card"><div class="calnav"><button class="icon-btn" data-cal="-1" aria-label="Previous month">‹</button><b>${esc(fmtMonth(ui.calMonth))}</b><button class="icon-btn" data-cal="1" aria-label="Next month">›</button></div>
+    <div class="cal">${cells}</div><p class="small" style="margin:10px 0 0"><span class="chip">●</span> qada day · <span class="chip gold">●</span> Ramadan · ${plural(mTotal, 'qada day')} this month</p></section>`;
+  // entries grouped by month
+  const groups = {};
+  for (const e of [...cs.entries].reverse()) (groups[e.date.slice(0, 7)] ||= []).push(e);
+  let list = '';
+  for (const [ym, es] of Object.entries(groups)) {
+    list += `<h3>${esc(fmtMonth(ym))} <span class="small">· ${plural(es.reduce((s, e) => s + e.days, 0), 'day')}</span></h3><div class="list">`;
+    for (const e of es) {
+      const to = e.alloc.map(a => `${a.days} → ${a.h}H`).join(', ');
+      const flag = e.flag === 'excess' ? `<span class="chip warn">${e.excess} not allocated — exceeds balance</span>` : e.flag === 'in-ramadan' ? '<span class="chip warn">Dated within Ramadan — not counted</span>' : e.flag === 'before-tracking' ? '<span class="chip grey">Before tracking start — not counted</span>' : '';
+      list += `<div class="item"><div class="grow"><div class="when">${esc(fmtDate(e.date))} · ${plural(e.days, 'day')}</div><div class="meta">${to ? 'Repaid: ' + esc(to) : ''} ${flag}${e.notes ? '<br>' + esc(e.notes) : ''}</div></div><button class="btn sm" data-edit-q="${esc(e.id)}">Edit</button></div>`;
+    }
+    list += '</div>';
+  }
+  html += `<section class="card"><h2>Qada diary</h2>${list || '<p class="sub">No qada recorded in this cycle yet.</p>'}
+    <div class="row total" style="margin-top:8px"><span>Cycle total</span><b class="num">${plural(cs.completed, 'day')}</b></div></section>`;
+  // planning
+  if (h === cur) {
+    const target = S.plan.cycle === cur ? S.plan.targetDays : null;
+    const nx = E.ram(S, cur + 1), weeks = Math.max(0, E.daysBetween(today, nx.start) / 7);
+    html += `<section class="card"><h2>My qada plan <span class="chip grey">Planned — not counted</span></h2>`;
+    if (target) {
+      const left = Math.max(0, target - cs.completed);
+      html += `<div class="row"><span>Personal target before Ramadan ${esc(L(cur + 1))}</span><b class="num">${plural(target, 'day')}</b></div>
+        <div class="row"><span>Completed so far</span><b class="num">${cs.completed}</b></div>
+        <div class="row"><span>Still to reach target</span><b class="num">${left}</b></div>
+        <div class="row"><span>Weeks until Ramadan (${nx.status === 'confirmed' ? 'confirmed' : 'estimated'} ${esc(fmtDate(nx.start))})</span><b class="num">${weeks.toFixed(1)}</b></div>
+        <div class="row total"><span>Suggested pace</span><b class="num">${weeks > 0 ? (left / weeks).toFixed(1) : '—'} days / week</b></div>`;
+    } else html += `<p class="sub">Set a personal number of qada days to aim for before the next Ramadan. It’s a plan only and never reduces your balance.</p>`;
+    html += `<button class="link" data-act="plan">${target ? 'Change target' : 'Set a target'}</button></section>`;
+  }
+  return html;
+}
+
+function vFidyah(today) {
+  const f = E.fidyahSummary(S, today), n = f.next, live = n.live, al = E.allocate(S);
+  let html = `<section class="card"><h2>Ramadan ${esc(L(f.nextR))} ${n.incurred ? chip(n.status) : chip('estimated')}</h2>
+    <div class="row"><span>Total remaining qada days</span><b class="num">${al.total}</b></div>
+    <div class="row"><span>Eligible days for additional fidyah</span><b class="num">${live.eligible}</b></div>
+    ${live.exempt ? `<div class="row"><span>Days exempted (manual)</span><b class="num">${live.exempt}</b></div>` : ''}
+    <div class="row"><span>Applicable rate</span><b class="num">${money(live.rateCents)} / day</b></div>
+    <div class="row"><span>${n.incurred ? 'New annual fidyah incurred' : 'Estimated new annual fidyah'}</span><b class="num">${money(n.amountCents)}</b></div>
+    <div class="row"><span>Earlier delay fidyah incurred, unpaid</span><b class="num">${money(f.incurredUnpaid - (n.incurred ? n.balance : 0))}</b></div>
+    <div class="row"><span>Outstanding historical fidyah</span><b class="num">${money(f.historical)}</b></div>
+    <div class="row"><span>Other applicable fidyah</span><b class="num">${money(f.other)}</b></div>
+    <div class="row total"><span>Total estimated payable</span><b class="num">${money(f.total)}</b></div>
+    ${f.pendingAdvance ? `<p class="small">${money(f.pendingAdvance)} in advance payments is pending confirmation and has not been deducted.</p>` : ''}
+    <div class="note"><b>Projected vs incurred.</b> Until Ramadan ${esc(L(f.nextR))} officially begins, this is an estimate. On the first day, the amount is recorded from the days still outstanding then, and later qada will not reduce it.<br><br>
+    <b>Assumptions:</b> every remaining day is eligible (no exemption applies); fidyah for earlier years was validly settled; the BND 0.71 reference rate applies. Calculations follow the KHEU table of BND 0.71 per day per year of delay.</div>
+    <button class="btn primary" data-act="pay" style="margin-top:14px">Record fidyah payment</button></section>`;
+  // breakdown
+  html += `<section class="card"><details><summary>Breakdown by missed Ramadan</summary><div class="scroll"><table class="ytab"><thead><tr><th>Ramadan</th><th>Days</th><th>Years delayed</th><th>Gross (ref.)</th><th>New annual</th></tr></thead><tbody>
+    ${live.rows.map(r => `<tr><td>${esc(L(r.h))}</td><td>${r.remaining}</td><td>${r.years}</td><td>${money(r.grossCents)}</td><td>${money(r.newCents)}</td></tr>`).join('') || '<tr><td colspan="5">Nothing outstanding</td></tr>'}
+    </tbody><tfoot><tr><td><b>Total</b></td><td><b>${live.outstanding}</b></td><td></td><td><b>${money(live.grossCents)}</b></td><td><b>${money(live.outstanding * live.rateCents)}</b></td></tr></tfoot></table></div>
+    <p class="small">“Gross” multiplies each year’s days by the number of Ramadan cycles it has been outstanding (days × years × rate). It is shown for reference only: where earlier years’ fidyah has been paid, only the new annual amount is payable.</p></details></section>`;
+  // simulator
+  const maxSim = n.incurred ? 0 : live.outstanding;
+  ui.sim = Math.min(ui.sim, maxSim);
+  const simAmt = Math.max(0, live.eligible - ui.sim) * live.rateCents;
+  html += `<section class="card"><h2>Fidyah simulator</h2>${maxSim ? `<label class="f">Extra qada before Ramadan ${esc(L(f.nextR))}: <b class="num" id="simv">${ui.sim}</b> days
+    <input type="range" id="sim" min="0" max="${maxSim}" value="${ui.sim}"></label>
+    <div class="row"><span>Projected additional fidyah</span><b class="num" id="sima">${money(simAmt)}</b></div><div class="row"><span>Saving</span><b class="num" id="sims">${money(n.amountCents - simAmt)}</b></div>
+    <p class="small">For exploring only — this doesn’t change your diary or records.</p>` : `<p class="sub">Nothing to simulate until the next projection.</p>`}</section>`;
+  // obligations & payments
+  const obs = [...f.obligations].sort((a, b) => (b.R || 0) - (a.R || 0));
+  let ol = '';
+  for (const o of obs) {
+    if (o.kind === 'delay' && !o.incurred && !o.payments.length && o.key !== 'D' + f.nextR) continue;
+    const title = o.kind === 'delay' ? `Delay fidyah — Ramadan ${L(o.R)}` : `${KIND[o.kind] || o.kind}${o.R ? ' — ' + L(o.R) : ''}`;
+    ol += `<div class="card" style="background:var(--bg);margin:10px 0 0;padding:14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(title)}</b>${chip(o.status)}</div>
+      ${o.description ? `<p class="small" style="margin:4px 0">${esc(o.description)}</p>` : ''}
+      <div class="row"><span>${o.incurred ? 'Obligation' : 'Estimated'}</span><b class="num">${money(o.amountCents)}</b></div>
+      ${o.kind === 'delay' && o.incurred && o.snap ? `<p class="small" style="margin:0">${o.snap.eligibleDays} eligible days × ${money(o.snap.rateCents)}${o.reported ? ' — paid (confirmed by you); the exact amount paid isn’t recorded.' : ', recorded ' + esc(fmtDate(o.snap.recordedAt))}</p>` : ''}
+      <div class="row"><span>Paid (confirmed)</span><b class="num">${money(o.paid)}</b></div>
+      ${o.pending ? `<div class="row"><span>Advance pending confirmation</span><b class="num">${money(o.pending)}</b></div>` : ''}
+      <div class="row total"><span>Balance</span><b class="num">${money(o.balance)}</b></div>
+      ${o.discrepancy ? `<div class="warnbox">Records have been corrected since this was recorded. Recalculated amount: <b>${money(o.live.amountCents)}</b> (${o.live.eligible} days). <button class="btn sm gold" data-accept="${o.R}">Use recalculated amount</button></div>` : ''}
+      ${o.rateChanged ? `<p class="small">The rate for this Ramadan was edited after the obligation was recorded; the recorded rate of ${money(o.snap.rateCents)} is kept.</p>` : ''}
+      ${o.payments.map(p => `<div class="item" style="border-top:1px solid var(--line)"><div class="grow"><div class="when">${money(p.amountCents)} · ${esc(fmtDate(p.date))}</div><div class="meta">${esc(PAY_STATUS[p.status])}${p.channel ? ' · ' + esc(p.channel) : ''}${p.notes ? '<br>' + esc(p.notes) : ''}</div>
+        ${p.status === 'advance_pending' ? `<button class="link" data-confirm-pay="${esc(p.id)}">Recognise as valid payment</button>` : ''}</div><button class="btn sm" data-edit-p="${esc(p.id)}">Edit</button></div>`).join('')}</div>`;
+  }
+  const hf = S.historicalFidyah;
+  html += `<section class="card"><h2>Obligations and payments</h2>${ol || '<p class="sub">No fidyah obligations recorded since tracking began.</p>'}
+    ${hf ? `<div class="note"><b>Up to Ramadan ${esc(L(hf.throughRamadan))}:</b> ${esc(hf.note)} Outstanding: ${money(hf.unpaidCents || 0)}.</div>` : ''}
+    <a class="link" href="#manage">Exemptions, historical and other fidyah →</a></section>`;
+  return html;
+}
+
+function vHistory(today) {
+  const cur = E.cycleOf(S, today), al = E.allocate(S);
+  let html = '';
+  for (let h = cur; h >= S.openingCycle; h--) {
+    const cs = E.cycleSummary(S, h);
+    let fid = '';
+    if (h === S.openingCycle) fid = `<div class="row"><span>Fidyah at Ramadan ${esc(L(h))} and earlier</span><span class="chip">Paid</span></div><p class="small" style="margin:0">Confirmed by you as fully paid; amounts and dates not recorded.</p>`;
+    else {
+      const o = E.obligations(S, today).find(x => x.key === 'D' + h);
+      if (o) fid = `<div class="row"><span>Fidyah incurred at Ramadan ${esc(L(h))}</span><b class="num">${money(o.amountCents)}</b></div>
+        <div class="row"><span>Paid${o.payments.length ? ' (' + o.payments.filter(p => p.status !== 'advance_pending').map(p => esc(fmtDate(p.date))).join(', ') + ')' : ''}</span><b class="num">${money(o.paid)}</b></div>
+        <div class="row"><span>Outstanding</span><b class="num">${money(o.balance)}</b></div><div class="row"><span>Status</span>${chip(o.status)}</div>`;
+    }
+    html += `<section class="card"><h2>${esc(cycleName(h, today))} ${h === cur ? '<span class="chip">Current</span>' : '<span class="chip grey">Closed</span>'}</h2>
+      <div class="row"><span>Carried forward</span><b class="num">${cs.carried}</b></div>
+      <div class="row"><span>Newly missed</span><b class="num">${cs.newMissed ?? 'Not entered'}</b></div>
+      <div class="row"><span>Outstanding at start</span><b class="num">${cs.beginning}</b></div>
+      <div class="row"><span>Qada completed</span><b class="num">${cs.completed}</b></div>
+      <div class="row"><span>${h === cur ? 'Remaining so far' : 'Remaining at close'}</span><b class="num">${cs.remaining}</b></div>
+      <div class="row"><span>Completion</span><b class="num">${(cs.pct * 100).toFixed(1)}%</b></div>${fid}</section>`;
+  }
+  const open = al.debts.filter(d => d.remaining > 0), done = al.debts.filter(d => d.remaining === 0);
+  const zero = Object.entries(S.openingBalances).filter(([, d]) => d === 0).map(([h]) => +h);
+  html += `<section class="card"><h2>Outstanding by missed Ramadan</h2><div class="list">${open.map(d => `<div class="item"><div class="grow"><div class="when">Ramadan ${esc(L(d.h))}</div><div class="meta">${d.source === 'opening' ? `${d.days} outstanding at start of tracking` : `${d.days} missed`}</div></div><b class="num">${d.remaining} left</b></div>`).join('') || '<p class="sub">None outstanding.</p>'}</div>
+    <details><summary>Fully settled years (${done.length + zero.length})</summary><div class="list">${[...done.map(d => d.h), ...zero].sort().map(h => `<div class="item"><div class="grow">Ramadan ${esc(L(h))}</div><span class="chip">Settled</span></div>`).join('') || '<p class="sub">None yet.</p>'}</div></details></section>`;
+  let rows = '';
+  for (let h = cur + (E.ram(S, cur + 1).start <= today ? 1 : 0); h >= S.openingCycle; h--) {
+    const m = S.missed[h], st = !m || !Number.isInteger(m.days) ? '<span class="chip grey">Not yet entered</span>' : m.days === 0 ? '<span class="chip">0 days missed</span>' : `<span class="chip gold">${plural(m.days, 'day')} missed</span>`;
+    rows += `<div class="item"><div class="grow"><div class="when">Ramadan ${esc(L(h))}</div><div class="meta">${st} ${E.needsReview(m) ? '<span class="chip warn">Manual review</span>' : ''}${m && m.notes ? '<br>' + esc(m.notes) : ''}</div></div><button class="btn sm" data-act="missed" data-h="${h}">Edit</button></div>`;
+  }
+  html += `<section class="card"><h2>Missed puasa records</h2><div class="list">${rows}</div>
+    <p class="small">Years before ${esc(L(S.openingCycle))} are held as opening balances (Settings).</p></section>`;
+  return html;
+}
+
+function vManage(today) {
+  const cur = E.cycleOf(S, today);
+  const ramRow = h => { const r = E.ram(S, h), snap = S.ledger[h];
+    return `<div class="card" style="background:var(--bg);padding:14px;margin:10px 0 0"><b>Ramadan ${esc(L(h))}</b>
+      <div class="grid2"><label class="f">Start date<input type="date" data-rs="${h}" value="${r.start}"></label><label class="f">Status<select data-rst="${h}"><option value="confirmed" ${r.status === 'confirmed' ? 'selected' : ''}>Officially confirmed</option><option value="estimated" ${r.status !== 'confirmed' ? 'selected' : ''}>Estimated</option></select></label></div>
+      <label class="f">Fidyah rate (BND per day)<input inputmode="decimal" data-rr="${h}" value="${(r.rateCents / 100).toFixed(2)}"></label>
+      ${snap ? `<p class="small" style="margin:0">Fidyah recorded at ${money(snap.rateCents)} on ${esc(fmtDate(snap.recordedAt))}; changing the rate won’t alter it.</p>` : ''}</div>`; };
+  let rams = ''; for (let h = S.openingCycle; h <= cur + 3; h++) rams += ramRow(h);
+  let early = ''; for (let h = S.openingCycle - 1; h >= Math.min(...Object.keys(S.openingBalances).map(Number), S.openingCycle) ; h--) { const r = E.ram(S, h); early += `<div class="row"><span>${esc(L(h))}</span><span class="small">${esc(fmtDate(r.start))} (approximate)</span></div>`; }
+  const ob = Object.keys(S.openingBalances).map(Number).sort().map(h => `<label class="f">Ramadan ${esc(L(h))}<input type="number" min="0" inputmode="numeric" data-ob="${h}" value="${S.openingBalances[h]}"></label>`).join('');
+  const ex = S.exemptions.map(x => `<div class="item"><div class="grow"><div class="when">${plural(x.days, 'day')} at Ramadan ${esc(L(x.ramadan))}</div><div class="meta">${esc(x.reason)}${x.ref ? ' · ' + esc(x.ref) : ''}</div></div><button class="btn sm danger" data-del-ex="${esc(x.id)}">Delete</button></div>`).join('');
+  const mo = S.manualObligations.map(m => `<div class="item"><div class="grow"><div class="when">${esc(KIND[m.kind])} · ${money(m.amountCents)}</div><div class="meta">${m.ramadan ? 'Ramadan ' + esc(L(m.ramadan)) + ' · ' : ''}${esc(m.description)}</div></div><button class="btn sm danger" data-del-mo="${esc(m.id)}">Delete</button></div>`).join('');
+  return `<p><a class="link" href="#home">← Back</a></p><h2 style="font:600 24px Fraunces,Georgia,serif;margin:0 0 14px">Settings</h2>
+  <section class="card"><h2>Ramadan calendar and fidyah rates</h2><p class="small">Use officially confirmed Brunei start dates. A new cycle opens, and the previous year’s fidyah is recorded, only once the start date is confirmed and has arrived. Future dates are estimates.</p>
+    ${rams}<button class="btn gold" id="saveRam" style="margin-top:12px;width:100%">Save calendar and rates</button>
+    <details><summary>Earlier years (approximate dates)</summary>${early}<p class="small">Used only to order records; they don’t affect calculations.</p></details></section>
+  <section class="card"><h2>Opening balances</h2><p class="small">Outstanding puasa from each earlier Ramadan at the start of the ${esc(L(S.openingCycle))} cycle (before any qada in that cycle). Ramadan ${esc(L(S.openingCycle))} itself and later years are entered as missed puasa records.</p>
+    <div class="grid2">${ob}</div><button class="btn gold" id="saveOb" style="width:100%">Save opening balances</button></section>
+  <section class="card"><h2>Advanced fidyah</h2>
+    <h3>Days exempted from delay fidyah</h3><p class="small">Only add where religious guidance confirms an exemption (for example a continuing valid excuse that prevented qada).</p><div class="list">${ex || '<p class="sub">None.</p>'}</div><button class="btn sm" data-act="exempt">Add exemption</button>
+    <h3>Historical, other or adjusted fidyah</h3><div class="list">${mo || '<p class="sub">None.</p>'}</div><button class="btn sm" data-act="manual">Add an obligation</button>
+    <h3>Historical payments note</h3><textarea id="hfnote">${esc(S.historicalFidyah ? S.historicalFidyah.note : '')}</textarea><button class="btn sm" id="saveHf">Save note</button></section>
+  <section class="card"><h2>Religious assumptions and references</h2><div class="small">
+    <p><b>Verified:</b> Jabatan Majlis Ugama Islam (KHEU), “Perkiraan Fidyah Mengikut Unjuran Hari dan Tahun” — a table of 1–30 days against years of delay at BND 0.71 per day per year (e.g. 1 day × 1 year = $0.71; 30 days × 15 years = $319.50).</p>
+    <p><b>Not verified:</b> the Jabatan Mufti Kerajaan articles in Pelita Brunei (14 April 2021, pp. 10–11; 4 February 2026, p. 10) could not be opened when this app was built — the archive links now return “page not found”. Please check those rulings yourself, or with the Jabatan Mufti Kerajaan, especially on whether fidyah paid before Ramadan begins is valid.</p>
+    <p><b>Built-in assumptions:</b> delay fidyah arises when eligible qada is still outstanding as a new Ramadan begins; it is charged once per Ramadan passed; settled fidyah is not charged again; qada never cancels fidyah already incurred; the oldest-first allocation is your personal record-keeping choice, not a religious requirement. Exemptions and other fidyah (e.g. some pregnancy or breastfeeding cases) are never inferred automatically.</p></div></section>
+  <section class="card"><h2>Backup and data</h2><p class="small" id="storeinfo"></p>
+    <div class="grid2"><button class="btn" id="expJson">Export backup (JSON)</button><button class="btn" id="expCsv">Export records (CSV)</button></div>
+    <h3>Restore from backup</h3><label class="f">Choose a backup file<input type="file" id="impFile" accept=".json,application/json"></label>
+    <label class="f">…or paste backup text<textarea id="impText" placeholder="{ &quot;app&quot;: &quot;my-puasa-tracker&quot;, … }"></textarea></label>
+    <button class="btn gold" id="impGo" style="width:100%">Check and restore</button>
+    <div class="btnrow" style="margin-top:14px"><button class="btn sm" id="undoImp">Undo last restore</button><button class="btn sm danger" id="reset">Reset to starting data</button></div></section>`;
+}
+
+/* ===================== Render & routing ===================== */
+const VIEWS = { home: vHome, qada: vQada, fidyah: vFidyah, history: vHistory, manage: vManage };
+function render() {
+  const today = todayStr();
+  if (E.syncLedger(S, today)) { Store.save(); toast('Fidyah record updated for the latest Ramadan'); }
+  const v = VIEWS[ui.view] ? ui.view : 'home';
+  $('#view').innerHTML = VIEWS[v](today);
+  document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
+  requestAnimationFrame(() => document.querySelectorAll('.bar i').forEach(i => i.style.width = i.dataset.w + '%'));
+  bindView(today);
+  syncLine();
+  if (v === 'manage') { const si = $('#storeinfo'); si.textContent = storageExplainer(); }
+}
+function route() { const h = location.hash.slice(1); ui.view = VIEWS[h] ? h : 'home'; closeSheet(); render(); scrollTo(0, 0); }
+window.addEventListener('hashchange', route);
+$('#gear').onclick = () => { location.hash = 'manage'; };
+function storageExplainer() {
+  if (STANDALONE) return 'Your records are stored only in this app on this device. Nothing is sent anywhere, and there is no syncing with other devices. Clearing browser or website data, deleting the home-screen app or changing phones will erase them, so export a JSON backup regularly and keep it in Files, iCloud or Google Drive.' + (S.lastBackup ? ` Last backup: ${fmtDate(S.lastBackup)}.` : ' You have not exported a backup yet.');
+  return (Store.cloud === 'ok' ? 'Your records are saved to a private store inside this Claude artifact, readable only from your own account, and cached in this browser. Open the same link on your phone or computer to see the same records.'
+    : 'Your records are currently kept only in this browser’s storage. Clearing browser data will erase them, and they won’t appear on other devices.') + ' Records are never sent anywhere else. Export a JSON backup now and then and keep it somewhere safe.';
+}
+
+function bindView(today) {
+  const V = $('#view');
+  V.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
+    const a = b.dataset.act;
+    if (a === 'qada') fQada(); else if (a === 'missed') fMissed(+b.dataset.h); else if (a === 'pay') fPay(); else if (a === 'plan') fPlan(today);
+    else if (a === 'exempt') fExempt(today); else if (a === 'manual') fManual(today);
+  });
+  if ($('#wGo')) {
+    $('#wGo').onclick = async () => { const f = $('#wFile').files[0]; if (!f) return toast('Choose your backup file first'); doImport(await f.text(), true); };
+    $('#wFresh').onclick = () => { Store.save(); location.hash = 'manage'; toast('Enter your outstanding days under Opening balances'); };
+  }
+  const cyc = $('#cyc'); if (cyc) cyc.onchange = () => { ui.cycle = +cyc.value; render(); };
+  const qc = $('#qcyc'); if (qc) qc.onchange = () => { ui.qCycle = +qc.value; const s = E.ram(S, ui.qCycle); ui.calMonth = (+qc.value === E.cycleOf(S, today) ? today : E.addDays(s.end, 1)).slice(0, 7); render(); };
+  V.querySelectorAll('[data-cal]').forEach(b => b.onclick = () => { const [y, m] = ui.calMonth.split('-').map(Number); const d = new Date(y, m - 1 + +b.dataset.cal, 1); ui.calMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; render(); });
+  V.querySelectorAll('[data-edit-q]').forEach(b => b.onclick = () => fQada(S.qada.find(q => q.id === b.dataset.editQ)));
+  V.querySelectorAll('[data-edit-p]').forEach(b => b.onclick = () => fPay(S.payments.find(p => p.id === b.dataset.editP)));
+  V.querySelectorAll('[data-confirm-pay]').forEach(b => b.onclick = async () => {
+    if (await confirmBox('Recognise this payment?', 'Only do this once you have confirmed that paying before the obligation arose is valid in your circumstances. The payment will then count towards the obligation.', 'Recognise payment')) {
+      S.payments.find(p => p.id === b.dataset.confirmPay).status = 'confirmed'; Store.save(); render(); toast('Payment recognised'); }
+  });
+  V.querySelectorAll('[data-accept]').forEach(b => b.onclick = async () => {
+    const R = +b.dataset.accept, o = E.obligationFor(S, R), old = S.ledger[R];
+    if (await confirmBox('Use recalculated amount?', `Ramadan ${esc(L(R))} fidyah will change from ${money(old.amountCents)} to ${money(old.rateCents * o.eligible)} (${o.eligible} eligible days at the originally recorded rate). Payments already made are kept.`, 'Update')) {
+      S.ledger[R] = { ...old, eligibleDays: o.eligible, outstanding: o.outstanding, exempt: o.exempt, amountCents: old.rateCents * o.eligible, correctedAt: today }; Store.save(); render(); }
+  });
+  const sim = $('#sim'); if (sim) sim.oninput = () => { ui.sim = +sim.value; const f = E.fidyahSummary(S, today), l = f.next.live, a = Math.max(0, l.eligible - ui.sim) * l.rateCents;
+    $('#simv').textContent = ui.sim; $('#sima').textContent = money(a); $('#sims').textContent = money(f.next.amountCents - a); };
+  if (ui.view === 'manage') bindManage(today);
+}
+
+/* ===================== Forms ===================== */
+function fQada(entry) {
+  const t = todayStr(), e = entry || { date: t, days: 1, notes: '' };
+  openSheet(`<h2>${entry ? 'Edit qada' : 'Log a qada'}</h2><form id="fq" novalidate>
+    <label class="f">Date<input type="date" id="qd" value="${esc(e.date)}" max="${t}" required></label>
+    <label class="f">Number of days${stepper('qn', e.days, 1)}</label>
+    <label class="f">Notes <span class="hint">Optional</span><input id="qno" value="${esc(e.notes)}" maxlength="200"></label>
+    <p class="small">It will be repaid automatically against your oldest outstanding Ramadan.</p>
+    <div id="qw"></div><button class="btn primary" id="qs">${entry ? 'Save changes' : 'Save qada'}</button>
+    ${entry ? '<button type="button" class="btn danger" id="qdel" style="width:100%;margin-top:10px">Delete this entry</button>' : ''}</form>`, sh => {
+    bindSteppers(sh); let acked = false;
+    sh.querySelectorAll('input').forEach(i => i.addEventListener('input', () => { acked = false; sh.querySelector('#qw').innerHTML = ''; sh.querySelector('#qs').textContent = entry ? 'Save changes' : 'Save qada'; }));
+    sh.querySelector('#fq').onsubmit = ev => {
+      ev.preventDefault();
+      const date = sh.querySelector('#qd').value, days = parseInt(sh.querySelector('#qn').value), notes = sh.querySelector('#qno').value.trim();
+      if (!E.isDate(date)) return showWarn(sh, 'Please choose a valid date.', true);
+      if (!(days >= 1 && days <= 60)) return showWarn(sh, 'Number of days must be between 1 and 60.', true);
+      if (date > t) return showWarn(sh, 'Only completed qada can be logged — the date is in the future.', true);
+      const warns = [];
+      const others = S.qada.filter(q => !entry || q.id !== entry.id);
+      if (others.some(q => q.date === date)) warns.push(`You already logged qada on ${fmtDate(date)}. Save another entry for the same day?`);
+      if (E.inRamadan(S, date)) warns.push('This date falls within Ramadan, so it will not be counted as qada.');
+      if (date < E.ram(S, S.openingCycle).start) warns.push(`This date is before tracking began (${fmtDate(E.ram(S, S.openingCycle).start)}); your opening balances already reflect it, so it will not be counted.`);
+      const avail = E.allocate({ ...S, qada: others }).debts.filter(d => date > E.ram(S, d.h).end).reduce((s, d) => s + d.remaining, 0);
+      if (days > avail) warns.push(`Only ${plural(avail, 'day')} can be repaid by this date; ${days - avail} would be left unallocated.`);
+      if (warns.length && !acked) { acked = true; sh.querySelector('#qs').textContent = 'Save anyway'; return showWarn(sh, warns.join('<br>')); }
+      sh.querySelector('#qs').disabled = true;
+      if (entry) Object.assign(S.qada.find(q => q.id === entry.id), { date, days, notes });
+      else S.qada.push({ id: newId(), date, days, notes, createdAt: Date.now() });
+      Store.save(); closeSheet(); render(); toast(entry ? 'Qada updated' : `${plural(days, 'qada day')} logged — balances updated`);
+    };
+    const del = sh.querySelector('#qdel');
+    if (del) del.onclick = async () => { if (await confirmBox('Delete this qada?', `${esc(fmtDate(entry.date))} · ${plural(entry.days, 'day')}. Balances will be recalculated.`, 'Delete', true)) { S.qada = S.qada.filter(q => q.id !== entry.id); Store.save(); render(); toast('Entry deleted'); } };
+  });
+}
+function showWarn(sh, msg, hard) { sh.querySelector('#qw, #fw').innerHTML = `<div class="warnbox">${hard ? esc(msg) : msg}</div>`; }
+
+function fMissed(h0) {
+  const t = todayStr(), cur = E.cycleOf(S, t);
+  const maxH = cur + (E.ram(S, cur + 1).start <= t ? 1 : 0);
+  let opts = ''; for (let h = maxH; h >= S.openingCycle; h--) opts += `<option value="${h}" ${h === h0 ? 'selected' : ''}>Ramadan ${esc(L(h))}</option>`;
+  const fill = h => S.missed[h] || {};
+  const m = fill(h0 || cur);
+  openSheet(`<h2>Missed puasa</h2><form id="fm" novalidate>
+    <label class="f">Ramadan year<select id="mh">${opts}</select></label>
+    <label class="f">Number of missed puasa days <span class="hint">Enter 0 if none were missed. Leave blank if not yet known.</span><input type="number" id="md" min="0" max="30" inputmode="numeric" value="${Number.isInteger(m.days) ? m.days : ''}"></label>
+    <label class="f">Reason <span class="hint">Optional and private</span><select id="mr">${REASONS.map(([v, l]) => `<option value="${v}" ${m.reason === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    <label class="f" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="mrev" ${m.review ? 'checked' : ''}> Flag for manual review</label>
+    <label class="f">Notes <span class="hint">Optional</span><textarea id="mn">${esc(m.notes || '')}</textarea></label>
+    <div id="fw"></div><button class="btn primary">Save</button></form>`, sh => {
+    const hs = sh.querySelector('#mh');
+    const reasonNote = () => { const r = sh.querySelector('#mr').value; sh.querySelector('#fw').innerHTML = ['pregnancy', 'breastfeeding', 'continuing', 'elderly', 'other'].includes(r) ? '<div class="warnbox">This reason may involve a separate fidyah or an exemption from delay fidyah. The record will be flagged for manual review — the app won’t decide this for you.</div>' : ''; };
+    sh.querySelector('#mr').onchange = reasonNote; reasonNote();
+    hs.onchange = () => { const x = fill(+hs.value); sh.querySelector('#md').value = Number.isInteger(x.days) ? x.days : ''; sh.querySelector('#mr').value = x.reason || ''; sh.querySelector('#mn').value = x.notes || ''; sh.querySelector('#mrev').checked = !!x.review; reasonNote(); };
+    sh.querySelector('#fm').onsubmit = ev => {
+      ev.preventDefault();
+      const h = +hs.value, raw = sh.querySelector('#md').value.trim(), days = raw === '' ? null : parseInt(raw);
+      if (days !== null && !(days >= 0 && days <= 30)) return showWarn(sh, 'Missed days must be between 0 and 30.', true);
+      S.missed[h] = { days, reason: sh.querySelector('#mr').value, notes: sh.querySelector('#mn').value.trim(), review: sh.querySelector('#mrev').checked };
+      Store.save(); closeSheet(); render(); toast(`Ramadan ${L(h)} saved`);
+    };
+  });
+}
+
+function fPay(p) {
+  const t = todayStr(), f = E.fidyahSummary(S, t);
+  const obs = f.obligations.filter(o => o.kind !== 'delay' || o.incurred || o.key === 'D' + f.nextR);
+  const x = p || { date: t, amountCents: f.next.incurred ? f.next.balance : f.next.amountCents, obligation: 'D' + f.nextR, status: f.next.incurred ? 'confirmed' : 'advance_pending', channel: '', notes: '' };
+  const oName = o => o.kind === 'delay' ? `Ramadan ${L(o.R)} delay fidyah${o.incurred ? '' : ' (not yet incurred)'}` : `${KIND[o.kind]}${o.description ? ' — ' + o.description : ''}`;
+  openSheet(`<h2>${p ? 'Edit payment' : 'Record fidyah payment'}</h2><form id="fp" novalidate>
+    <label class="f">Payment date <span class="hint">Leave blank if not known</span><input type="date" id="pd" value="${esc(x.date || '')}"></label>
+    <label class="f">Amount paid (BND)<input id="pa" inputmode="decimal" value="${(x.amountCents / 100).toFixed(2)}"></label>
+    <label class="f">Obligation being settled<select id="po">${obs.map(o => `<option value="${o.key}" ${o.key === x.obligation ? 'selected' : ''}>${esc(oName(o))}</option>`).join('')}</select></label>
+    <label class="f">Status<select id="ps">${Object.entries(PAY_STATUS).map(([k, l]) => `<option value="${k}" ${k === x.status ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    <label class="f">Paid to / channel <span class="hint">Optional</span><input id="pc" value="${esc(x.channel || '')}" maxlength="80"></label>
+    <label class="f">Notes <span class="hint">Optional</span><input id="pn" value="${esc(x.notes || '')}" maxlength="200"></label>
+    <div id="fw"></div><button class="btn primary">Save payment</button>
+    ${p ? '<button type="button" class="btn danger" id="pdel" style="width:100%;margin-top:10px">Delete payment</button>' : ''}</form>`, sh => {
+    const hint = () => { const o = obs.find(o => o.key === sh.querySelector('#po').value); sh.querySelector('#fw').innerHTML = o && o.kind === 'delay' && !o.incurred ? '<div class="warnbox">This Ramadan hasn’t begun, so the obligation hasn’t formally arisen. An advance payment is recorded as pending and isn’t deducted until you recognise it.</div>' : ''; };
+    sh.querySelector('#po').onchange = hint; hint();
+    sh.querySelector('#fp').onsubmit = ev => {
+      ev.preventDefault();
+      const amt = cents(sh.querySelector('#pa').value), date = sh.querySelector('#pd').value;
+      if (!(amt > 0)) return showWarn(sh, 'Please enter an amount greater than zero.', true);
+      const rec = { date: date || null, amountCents: amt, obligation: sh.querySelector('#po').value, status: sh.querySelector('#ps').value, channel: sh.querySelector('#pc').value.trim(), notes: sh.querySelector('#pn').value.trim() };
+      if (p) Object.assign(S.payments.find(y => y.id === p.id), rec); else S.payments.push({ id: newId(), createdAt: Date.now(), ...rec });
+      Store.save(); closeSheet(); render(); toast('Payment saved');
+    };
+    const del = sh.querySelector('#pdel');
+    if (del) del.onclick = async () => { if (await confirmBox('Delete this payment?', `${money(p.amountCents)} · ${esc(fmtDate(p.date))}`, 'Delete', true)) { S.payments = S.payments.filter(y => y.id !== p.id); Store.save(); render(); } };
+  });
+}
+
+function fPlan(today) {
+  const cur = E.cycleOf(S, today), v = S.plan.cycle === cur && S.plan.targetDays ? S.plan.targetDays : Math.min(30, E.allocate(S).total);
+  openSheet(`<h2>Qada target</h2><form id="fpl"><label class="f">Days I aim to qada before Ramadan ${esc(L(cur + 1))} <span class="hint">Counts qada completed in this cycle</span>${stepper('pt', v, 1)}</label>
+    <div class="btnrow"><button type="button" class="btn" id="pclr">Clear target</button><button class="btn gold">Save target</button></div></form>`, sh => {
+    bindSteppers(sh);
+    sh.querySelector('#pclr').onclick = () => { S.plan = { targetDays: null }; Store.save(); closeSheet(); render(); };
+    sh.querySelector('#fpl').onsubmit = ev => { ev.preventDefault(); const n = parseInt(sh.querySelector('#pt').value); if (n > 0) { S.plan = { cycle: cur, targetDays: n }; Store.save(); } closeSheet(); render(); };
+  });
+}
+
+function fExempt(today) {
+  const nx = E.cycleOf(S, today) + 1; let o = ''; for (let h = nx; h > S.openingCycle; h--) o += `<option value="${h}">Ramadan ${esc(L(h))}</option>`;
+  openSheet(`<h2>Exemption from delay fidyah</h2><form id="fe" novalidate><label class="f">Applies at the start of<select id="er">${o}</select></label>
+    <label class="f">Number of days exempted${stepper('ed', 1, 1)}</label><label class="f">Reason<input id="ers" required maxlength="160"></label>
+    <label class="f">Reference / guidance <span class="hint">Optional</span><input id="eref" maxlength="160"></label><div id="fw"></div><button class="btn primary">Add exemption</button></form>`, sh => {
+    bindSteppers(sh);
+    sh.querySelector('#fe').onsubmit = ev => { ev.preventDefault(); const reason = sh.querySelector('#ers').value.trim(); if (!reason) return showWarn(sh, 'Please give the reason.', true);
+      const R = +sh.querySelector('#er').value;
+      if (S.ledger[R]) return showWarn(sh, `Fidyah for Ramadan ${L(R)} is already recorded. Add an adjustment obligation instead, or correct it under Fidyah.`, true);
+      S.exemptions.push({ id: newId(), ramadan: R, days: parseInt(sh.querySelector('#ed').value), reason, ref: sh.querySelector('#eref').value.trim() }); Store.save(); closeSheet(); render(); };
+  });
+}
+function fManual(today) {
+  const cur = E.cycleOf(S, today); let o = ''; for (let h = cur + 1; h >= S.openingCycle - 12; h--) o += `<option value="${h}" ${h === cur ? 'selected' : ''}>Ramadan ${esc(L(h))}</option>`;
+  openSheet(`<h2>Add a fidyah obligation</h2><form id="fmo" novalidate><label class="f">Type<select id="mk">${Object.entries(KIND).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
+    <label class="f">Relates to<select id="mr2">${o}</select></label><label class="f">Amount (BND)<input id="ma" inputmode="decimal"></label>
+    <label class="f">Description<input id="mdsc" maxlength="160" placeholder="e.g. fidyah for days missed while breastfeeding"></label><div id="fw"></div><button class="btn primary">Add</button></form>`, sh => {
+    sh.querySelector('#fmo').onsubmit = ev => { ev.preventDefault(); const a = cents(sh.querySelector('#ma').value); if (!(a > 0)) return showWarn(sh, 'Please enter an amount.', true);
+      S.manualObligations.push({ id: newId(), kind: sh.querySelector('#mk').value, ramadan: +sh.querySelector('#mr2').value, amountCents: a, description: sh.querySelector('#mdsc').value.trim() }); Store.save(); closeSheet(); render(); };
+  });
+}
+
+/* ===================== Settings, import & export ===================== */
+function bindManage(today) {
+  $('#saveRam').onclick = () => {
+    let bad = '';
+    document.querySelectorAll('[data-rs]').forEach(i => { const h = +i.dataset.rs, start = i.value, st = document.querySelector(`[data-rst="${h}"]`).value, rate = cents(document.querySelector(`[data-rr="${h}"]`).value);
+      if (!E.isDate(start) || !(rate >= 0)) { bad = `Check the date and rate for ${L(h)}.`; return; }
+      const cur = E.ram(S, h); const r = { ...(S.ramadans[h] || {}) };
+      if (start !== cur.start) { r.start = start; delete r.end; }
+      r.status = st; r.rateCents = rate; S.ramadans[h] = r; });
+    if (bad) return toast(bad);
+    Store.save(); render(); toast('Calendar saved');
+  };
+  $('#saveOb').onclick = async () => {
+    const vals = {}; let ok = true; document.querySelectorAll('[data-ob]').forEach(i => { const v = parseInt(i.value); if (!(v >= 0)) ok = false; vals[i.dataset.ob] = v; });
+    if (!ok) return toast('Opening balances must be 0 or more');
+    if (await confirmBox('Change opening balances?', 'All allocations and fidyah projections will be recalculated. Fidyah already recorded for past Ramadans is kept and any difference will be flagged.', 'Save')) { S.openingBalances = vals; Store.save(); render(); toast('Opening balances saved'); }
+  };
+  $('#saveHf').onclick = () => { S.historicalFidyah = { ...(S.historicalFidyah || { throughRamadan: S.openingCycle, status: 'user_reported_settled', unpaidCents: 0 }), note: $('#hfnote').value.trim() }; Store.save(); toast('Note saved'); };
+  document.querySelectorAll('[data-del-ex]').forEach(b => b.onclick = async () => { if (await confirmBox('Delete exemption?', 'Projections will be recalculated.', 'Delete', true)) { S.exemptions = S.exemptions.filter(x => x.id !== b.dataset.delEx); Store.save(); render(); } });
+  document.querySelectorAll('[data-del-mo]').forEach(b => b.onclick = async () => { if (await confirmBox('Delete this obligation?', 'Any payments recorded against it will remain but no longer count.', 'Delete', true)) { S.manualObligations = S.manualObligations.filter(x => x.id !== b.dataset.delMo); Store.save(); render(); } });
+  $('#expJson').onclick = async () => { const ok = await offerFile(`my-puasa-tracker-backup-${today}.json`, JSON.stringify({ ...S, lastBackup: today }, null, 2)); if (ok) { S.lastBackup = today; Store.save(); render(); } };
+  $('#expCsv').onclick = () => offerFile(`my-puasa-tracker-records-${today}.csv`, toCsv(today));
+  $('#impFile').onchange = async ev => { const f = ev.target.files[0]; if (f) $('#impText').value = await f.text(); };
+  $('#impGo').onclick = () => doImport($('#impText').value, false);
+  $('#undoImp').onclick = async () => { const prev = await Store.loadPrevious(); if (!prev || E.validate(prev).length) return toast('No earlier copy to bring back');
+    if (await confirmBox('Undo last restore?', 'Your records will go back to how they were before the last restore or reset.', 'Undo')) { const cur = S; S = prev; migrate(); try { localStorage.setItem(LS_PREV, JSON.stringify(cur)); } catch (e) {} Store.save(); render(); toast('Previous records restored'); } };
+  $('#reset').onclick = async () => { if (await confirmBox('Reset to starting data?', 'All entries you’ve added will be replaced with the original starting position. A copy of your current records is kept for “Undo last restore”.', 'Reset', true)) { Store.keepPrevious(); S = E.seed ? E.seed() : E.blank(today); migrate(); Store.save(); render(); toast('Reset to starting data'); } };
+}
+function toCsv(today) {
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`, lines = [];
+  const al = E.allocate(S);
+  lines.push('QADA DIARY', 'Date,Days,Repaid (Ramadan),Cycle,Notes');
+  for (const e of al.entries) lines.push([e.date, e.days, q(e.alloc.map(a => `${a.days}x${a.h}H`).join(' ')), E.cycleOf(S, e.date) + 'H', q(e.notes)].join(','));
+  lines.push('', 'OUTSTANDING BY MISSED RAMADAN', 'Ramadan,Gregorian year,Days at start / missed,Remaining');
+  for (const d of al.debts) lines.push([d.h + 'H', E.ram(S, d.h).greg, d.days, d.remaining].join(','));
+  lines.push('', 'MISSED PUASA RECORDS', 'Ramadan,Days missed,Reason,Manual review,Notes');
+  for (const [h, m] of Object.entries(S.missed)) lines.push([h + 'H', m.days ?? 'not entered', q(m.reason), E.needsReview(m) ? 'yes' : 'no', q(m.notes)].join(','));
+  lines.push('', 'FIDYAH OBLIGATIONS', 'Obligation,Ramadan,Status,Amount BND,Paid BND,Pending advance BND,Balance BND');
+  for (const o of E.obligations(S, today)) lines.push([q(o.kind === 'delay' ? 'Delay fidyah' : KIND[o.kind]), o.R ? o.R + 'H' : '', (STATUS[o.status] || [o.status])[0], (o.amountCents / 100).toFixed(2), (o.paid / 100).toFixed(2), (o.pending / 100).toFixed(2), (o.balance / 100).toFixed(2)].join(','));
+  lines.push('', 'FIDYAH PAYMENTS', 'Date,Amount BND,Obligation,Status,Channel,Notes');
+  for (const p of S.payments) lines.push([p.date || '', (p.amountCents / 100).toFixed(2), p.obligation, q(PAY_STATUS[p.status]), q(p.channel), q(p.notes)].join(','));
+  return '﻿' + lines.join('\r\n');
+}
+
+async function doImport(text, quiet) {
+  let data; try { data = JSON.parse(text); } catch (e) { return toast('That isn’t a valid backup file'); }
+  delete data.setupPending;
+  const errs = E.validate(data);
+  if (errs.length) return openSheet(`<h2>Backup not restored</h2><div class="warnbox">${errs.slice(0, 8).map(esc).join('<br>')}</div><button class="btn" id="xclose">Close</button>`, sh => sh.querySelector('#xclose').onclick = closeSheet);
+  const al = E.allocate(data);
+  if (!quiet && !await confirmBox('Replace current records?', `The backup holds ${plural(data.qada.length, 'qada entry')}, ${plural(data.payments.length, 'payment')} and ${al.total} remaining days. Your current records will be kept as a copy you can bring back with “Undo last restore”.`, 'Restore')) return;
+  if (!quiet) Store.keepPrevious();
+  S = data; migrate(); Store.save(); location.hash = 'home'; render(); toast(`Restored — ${al.total} days remaining`);
+}
+
+/* ===================== Start ===================== */
+S = Store.loadLocal() || (E.seed ? E.seed() : E.blank(todayStr())); migrate();
+if (ui.migrated) { Store.save(); ui.migrated = false; setTimeout(() => toast('Your records have been updated'), 600); }
+if (!Store.loadLocal()) Store.saveLocal();
+route();
+Store.connect();
+if (STANDALONE && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    const offer = w => { const b = document.createElement('div'); b.className = 'banner'; b.innerHTML = '<span>A new version of the app is ready.</span><button class="btn sm gold">Update</button>';
+      b.querySelector('button').onclick = () => w.postMessage('skip'); $('#view').prepend(b); };
+    if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
+    reg.addEventListener('updatefound', () => { const w = reg.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) offer(w); }); });
+    setInterval(() => reg.update().catch(() => {}), 36e5);
+  }).catch(() => {});
+  let reloaded = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
+}
+}
+
+</script>
+</body>
+</html>
